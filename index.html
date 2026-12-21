@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dragon Snake</title>
+<meta name="claude:search" content="An arcade snake game. Steer with arrow keys or swipes, eat coloured orbs, catch eight magical beasts such as a kraken and a phoenix to gain their powers, fight six bosses and evolve from a garden snake into a super dragon. Dark board with glowing colours; plays on desktop and phones.">
+<meta name="description" content="Eat orbs, change colour, beat the bosses and evolve from a garden snake into a dragon.">
+<meta name="theme-color" content="#0b0d17">
+<meta property="og:title" content="Dragon Snake">
+<meta property="og:description" content="Eat orbs, beat the bosses and evolve into a dragon.">
+<meta property="og:image" content="screenshot.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0b0d17;--panel:#1e233a;--edge:#343a56;--ink:#eceef8;--dim:#a0a8c8;--gold:#ffce5c;--red:#ff5468}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);color-scheme:dark;
+  font:15px/1.4 ui-rounded,"SF Pro Rounded","Trebuchet MS",system-ui,sans-serif;
+  overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{height:100%;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#stage{position:relative;flex:none;border-radius:10px;overflow:hidden;background:#11141f}
+canvas{display:block;width:100%;height:100%}
+#hud{width:100%;max-width:840px;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;flex:none}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 12px}
+#name{font-weight:700;font-size:17px}
+#score{color:var(--dim);font-variant-numeric:tabular-nums;white-space:pre}
+#xp{height:8px;border-radius:4px;background:#242940;overflow:hidden}
+#xp i{display:block;height:100%;width:0;border-radius:4px}
+#power{color:var(--gold);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+#hearts{color:var(--red);letter-spacing:2px;font-size:17px}
+#hearts span{color:#3b405e}
+#mana{display:flex;gap:3px}
+#mana i{width:9px;height:9px;border-radius:3px;background:#242940}
+#mana i.on{background:#5caaff}
+#powers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:9px;
+  min-height:40px;padding:4px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#powers button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.15;font-weight:700;padding:3px 2px;text-align:left}
+#powers canvas{width:34px;height:34px;flex:none}
+#powers em{position:absolute;left:4px;bottom:0;font-size:10px;line-height:1.1;letter-spacing:-1px;text-shadow:0 0 3px #000,0 0 3px #000;font-style:normal;color:var(--gold)}
+#powers button.locked canvas{filter:grayscale(1) brightness(.55)}
+#powers small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+#powers button.ready{border-color:var(--gold)}
+#powers button.active{background:var(--gold);color:var(--bg)}
+#powers button.active small{color:var(--bg)}
+#powers button.locked{background:#121522;color:#7f87a6;border-color:#242940}
+button.go{background:var(--gold);color:var(--bg);border:0;font-weight:700;font-size:18px;padding:10px 26px;min-height:48px}
+.veil{position:absolute;inset:0;background:rgba(8,10,20,.93);display:flex;flex-direction:column;align-items:center;
+  justify-content:safe center;gap:10px;padding:14px 18px;text-align:center;overflow:auto;touch-action:pan-y}
+.veil h1{margin:0;color:var(--gold);font-size:clamp(30px,8vw,54px);line-height:1.05;text-wrap:balance}
+.veil h2{margin:0;color:var(--gold);font-size:22px}
+.veil p{margin:0;max-width:34em}
+.veil .dim{color:var(--dim)}
+.orbs{display:grid;grid-template-columns:auto auto auto;gap:3px 12px;text-align:left;align-items:center}
+.orbs i{width:14px;height:14px;border-radius:50%}
+.orbs span{color:var(--dim)}
+#guide{position:fixed;inset:0;z-index:5;justify-content:flex-start;text-align:left;background:rgba(8,10,20,.98)}
+#guide>div{max-width:620px;width:100%;margin:auto;display:grid;gap:9px}
+#guide h3{margin:4px 0 0;color:var(--gold);font-size:16px}
+#guide ol,#guide ul{margin:0;padding-left:20px;display:grid;gap:3px}
+#guide ul{list-style:none;padding:0}
+#guide ul.two li{display:grid;grid-template-columns:7.4em minmax(0,1fr);gap:8px}
+#gp li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+#gp canvas{width:44px;height:44px}
+#guide b{min-width:0}#guide em{color:var(--gold);font-style:normal}
+#buttons button{font-size:14px}
+#guide li.now{background:#4a1a2a;border-radius:6px;padding:1px 6px;margin:0 -6px}
+#banner{position:absolute;left:0;right:0;top:8%;padding:12px 14px;text-align:center;background:rgba(8,10,20,.88);pointer-events:none}
+#banner.low{top:auto;bottom:8%}
+#banner.boss{background:rgba(40,8,20,.92)}
+#banner strong{display:block;font-size:22px;color:var(--gold)}
+#banner.boss strong{color:#ff8a94}
+#banner.big{background:linear-gradient(90deg,#4a1238ee,#5a3a08ee,#123a5aee)}#banner.big strong{font-size:28px}
+#banner span{display:block;color:var(--dim)}
+#boss{position:absolute;left:50%;transform:translateX(-50%);top:6px;width:min(380px,80%);padding:4px 10px 7px;border-radius:8px;
+  background:rgba(11,13,23,.86);font-size:13px;pointer-events:none}
+#boss.low{top:auto;bottom:6px}
+#boss div{display:flex;justify-content:space-between}
+#boss u{display:block;height:8px;border-radius:4px;background:#361a28;overflow:hidden}
+#boss u i{display:block;height:100%;background:#ec4862}
+@media (max-width:600px){#title{position:fixed;z-index:4;background:rgba(8,10,20,.98)}}
+@media (max-width:440px){#powers button{gap:2px;font-size:14px}#powers canvas{width:30px;height:30px}}
+@media (max-width:380px){#buttons button,#powers button{font-size:13px}#powers button{gap:3px}#powers canvas{width:28px;height:28px}#hearts{font-size:14px;letter-spacing:1px}}
+@media (orientation:landscape) and (max-height:540px){
+  #app{flex-direction:row}
+  #hud{width:236px}
+  #powers{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#powers canvas{display:none}#powers button{flex-direction:column;gap:0;text-align:center;font-size:12px;min-height:46px}#powers em{position:static;text-shadow:none}#powers em:empty{display:none}#powers small{font-size:11px}
+  #buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .veil{gap:6px}.veil h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="c" aria-label="Dragon Snake game board"></canvas>
+    <div id="boss" hidden><div><span></span><span></span></div><u><i></i></u></div>
+    <div id="banner" hidden role="status"></div>
+    <div id="title" class="veil">
+      <h1>Dragon Snake</h1>
+      <p>Eat glowing magical beasts to gain their powers. Eat all 8 kinds to become the <strong>Super Dragon</strong>.</p>
+      <div class="orbs" id="orbs"></div>
+      <p>Rocks and beasts show a number. Green: smash it. Red: it costs a heart.</p>
+      <p class="dim" id="how"></p>
+      <button class="go" data-do="start">Play</button>
+      <p class="dim">Version 1.2</p>
+    </div>
+    <div id="over" class="veil" hidden>
+      <h1>The beast sleeps</h1><p id="result"></p><p id="final"></p>
+      <button class="go" data-do="start">Play again</button>
+    </div>
+    <div id="paused" class="veil" hidden>
+      <h1>Paused</h1><button class="go" data-do="pause">Resume</button>
+    </div>
+  </div>
+  <div id="hud">
+    <div class="row"><span id="name"></span><span id="score"></span></div>
+    <div id="xp"><i></i></div>
+    <div class="row"><span id="power"></span><span id="hearts"></span><span id="mana"></span></div>
+    <div id="powers"></div>
+    <div id="buttons">
+      <button data-do="pause" id="bp">Pause</button><button data-do="guide">Guide</button>
+      <button data-do="mute" id="bm">Sound on</button><button data-do="restart">Restart</button>
+    </div>
+  </div>
+</div>
+<div id="guide" class="veil" hidden><div>
+  <h2>Magical beasts</h2>
+  <p>Glowing beasts visit for 20 seconds. Eat one to gain its power. Eat the same kind again for more stars and a stronger power. Eat all 8 kinds to become the <strong>Super Dragon</strong>.</p>
+  <ul id="gp"></ul>
+  <h2>How to beat the boss</h2>
+  <ol><li>Eat orbs. Each one fires at the boss: 1 damage, Ember orbs 2.</li>
+  <li>Keep away from its body. Touching it costs a heart.</li>
+  <li>Leave the red squares before they fill. Only your head can be hit.</li>
+  <li>Shadow orbs make you a ghost for a moment, so nothing can hurt you.</li></ol>
+  <h3>Each boss</h3><ul id="gb" class="two"></ul>
+  <button class="go" data-do="guide">Continue</button>
+</div></div>
+
+<script>
+"use strict";
+/* Dragon Snake, web version. Same rules as dragon_snake.py. */
+const $ = id => document.getElementById(id);
+const C = 56;                                  // drawing units per cell
+let COLS = 30, ROWS = 20;                      // chosen to suit the screen in fit()
+const START_LENGTH = 5, MAX_MANA = 10, TAU = Math.PI * 2;
+const UP = [0, -1], DOWN = [0, 1], LEFT = [-1, 0], RIGHT = [1, 0], DIRS = [UP, DOWN, LEFT, RIGHT];
+const GOLD = [255, 206, 92], WHITE = [255, 255, 255], BLACK = [0, 0, 0];
+
+const ELEMENTS = {
+  Ember:  {color: [255, 98, 56],  weight: 3, bonus: "+2 extra power"},
+  Frost:  {color: [84, 190, 255], weight: 3, bonus: "beasts slowed"},
+  Storm:  {color: [255, 214, 64], weight: 3, bonus: "+3 mana"},
+  Shadow: {color: [176, 104, 255], weight: 3, bonus: "ghost form"},
+  Nature: {color: [92, 220, 110], weight: 1, bonus: "+1 heart"},
+};
+const STAGES = [
+  {name: "Garden Snake", speed: 7},
+  {name: "Horned Viper", speed: 7.8},
+  {name: "King Cobra", speed: 8.6},
+  {name: "Sea Serpent", speed: 9.4},
+  {name: "Wyvern", speed: 10.2},
+  {name: "Dragon", speed: 11},
+  {name: "Celestial Dragon", speed: 11.8},
+];
+const BOSSES = [
+  {name: "Stone Golem", color: [150, 140, 128], attacks: ["slam"], tip: "Leave the red cross before it slams"},
+  {name: "Sand Scorpion", color: [226, 160, 74], attacks: ["spread"], tip: "Dodge between the venom shots"},
+  {name: "Iron Boar", color: [176, 92, 82], attacks: ["charge"], tip: "Get out of the red lane before it charges"},
+  {name: "Storm Roc", color: [98, 140, 232], attacks: ["strikes"], tip: "Keep moving, lightning aims at you"},
+  {name: "Frost Giant", color: [150, 214, 240], attacks: ["ring", "slam"], tip: "Slip through the gaps in the ice ring"},
+  {name: "Shadow Hydra", color: [150, 92, 214], attacks: ["spread", "strikes", "ring"], tip: "Three heads, three attacks"},
+];
+/* Eat a magical beast to gain its power; eat it again to make the power stronger (3 stars at most).
+   "level" is how far you must be (0 = level 1) before that beast starts to appear. */
+const POWERS = {
+  dash:    {beast: "Jackalope", name: "Dash", key: 1, cost: 2, level: 0, color: [214, 170, 112], text: "Charge at double speed and smash anything", boss: "Ram the boss for 3 damage without being hurt"},
+  gaze:    {beast: "Basilisk", name: "Gaze", key: 2, cost: 3, level: 1, color: [120, 214, 120], text: "Petrify every beast so you can eat it", boss: "Turns it to stone. Bite it for 2 damage each time"},
+  pull:    {beast: "Kraken", name: "Pull", key: 3, cost: 3, level: 2, color: [186, 120, 240], text: "Drag orbs and magical beasts to your mouth", boss: "Brings orbs to you, so you shoot faster"},
+  fire:    {beast: "Salamander", name: "Fire", key: 4, cost: 4, level: 4, color: [255, 96, 60], text: "Burn everything in front of you", boss: "Aim at it: 1 damage again and again"},
+  storm:   {beast: "Thunderbird", name: "Storm", key: 5, cost: 6, level: 5, color: [96, 150, 255], text: "Lightning strikes every beast and rock", boss: "Hits it for 5 damage from anywhere"},
+  heal:    {beast: "Unicorn", name: "Heal", key: 6, cost: 6, level: 0, color: [255, 176, 220], text: "Get a heart back (rests 25 seconds)", boss: "Get a heart back in the middle of the fight"},
+  shield:  {beast: "Turtle", name: "Shield", key: 7, cost: 5, level: 2, color: [84, 200, 180], text: "A bubble that takes the next hit for you (rests 25 seconds)", boss: "The bubble blocks the boss's next hit"},
+  phoenix: {beast: "Phoenix", name: "Rebirth", key: 0, cost: 0, level: 3, color: [255, 160, 60], text: "Rise again once after death (automatic)", boss: "Brings you back once if the boss kills you"},
+};
+const KINDS = Object.keys(POWERS);
+
+/* ---------- helpers ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const mix = (a, b, t) => [0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t);
+const css = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+const K = (x, y) => (y + 9) * 100 + x + 9;                // one number per cell
+const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mod = (a, n) => ((a % n) + n) % n;
+const bossHealth = level => Math.min(24, 4 + 2 * level);
+const orbsNeeded = level => 5 + 2 * level;
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k) { try { return localStorage.getItem("dragon-snake-" + k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem("dragon-snake-" + k, v); } catch (e) {} },
+};
+
+/* ---------- sound ---------- */
+const NOTES = {
+  eat: [[660, .05], [880, .06]], smash: [[180, .05], [110, .09]], hurt: [[220, .09], [140, .16]],
+  power: [[440, .05], [660, .05], [990, .1]], evolve: [[392, .1], [523, .1], [659, .1], [784, .12], [1046, .28]],
+  over: [[330, .16], [262, .16], [196, .34]], no: [[150, .07]],
+};
+let audio = null, muted = store.get("muted") === "1";
+function play(name) {
+  if (muted || !audio) return;
+  let t = audio.currentTime;
+  for (const [f, d] of NOTES[name]) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); t += d;
+  }
+}
+function wakeAudio() {
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+}
+
+/* ---------- game rules ---------- */
+class Game {
+  constructor() {
+    this.best = parseInt(store.get("best"), 10) || 0;
+    this.state = "title";
+    this.reset();
+  }
+  reset() {
+    const cx = COLS >> 1, cy = ROWS >> 1;
+    this.body = Array.from({length: START_LENGTH}, (_, i) => [cx - i, cy]);
+    this.prev = this.body.slice();
+    this.colors = this.body.map(() => ELEMENTS.Nature.color);
+    this.dir = RIGHT; this.turns = [];
+    this.level = this.xp = this.score = 0;
+    this.power = this.mana = this.hearts = this.maxHearts = 3;
+    this.phoenix = this.super = false;
+    this.rank = Object.fromEntries(KINDS.map(k => [k, 0]));   // stars per power, 0 = not eaten yet
+    this.shield = 0; this.rest = {heal: 0, shield: 0};       // seconds until these two can be used again
+    this.wild = null; this.wildWait = 4; this.news = null;
+    this.t = {dash: 0, gaze: 0, pull: 0, fire: 0, ghost: 0, slow: 0, evolve: 0, intro: 0, shake: 0, flash: 0};
+    this.clock = this.stepAcc = this.beastAcc = this.spawnAcc = 0;
+    this.orbs = new Map(); this.rocks = new Map(); this.beasts = [];
+    this.particles = []; this.floats = []; this.bolts = [];
+    this.boss = null; this.marks = []; this.shots = []; this.magic = [];
+    this.paused = this.help = this.newBest = false;
+    this.fillOrbs(); this.addRocks(3);
+  }
+  get stage() { return Math.min(this.level, STAGES.length - 1); }
+  unlocked(k) { return this.rank[k] > 0; }
+  extra(k) { return Math.max(0, this.rank[k] - 1); }     // bonus from the 2nd and 3rd star
+  cost(k) { return this.super && k !== "heal" && k !== "shield" ? Math.ceil(POWERS[k].cost / 2) : POWERS[k].cost; }
+  get caught() { return KINDS.filter(k => this.rank[k]).length; }
+  get form() { return this.super ? 7 : this.stage; }
+  beatable(n) { return this.power >= n; }
+  saveBest() {
+    if (this.score > this.best) { this.best = this.score; this.newBest = true; store.set("best", this.best); }
+  }
+  speed() {
+    const extra = Math.max(0, this.level - STAGES.length + 1) * .3;
+    return Math.min(15, STAGES[this.stage].speed + extra) * (this.t.dash > 0 ? 2 : 1);
+  }
+  inBody(x, y, from = 0) {
+    for (let i = from; i < this.body.length; i++) if (this.body[i][0] === x && this.body[i][1] === y) return i;
+    return -1;
+  }
+  inBoss(x, y, reach = 1) {
+    const b = this.boss;
+    return !!b && Math.abs(x - b.pos[0]) <= reach && Math.abs(y - b.pos[1]) <= reach;
+  }
+
+  /* spawning */
+  freeCell(away) {
+    const [hx, hy] = this.body[0];
+    for (let n = 0; n < 400; n++) {
+      const x = ri(0, COLS - 1), y = ri(0, ROWS - 1), k = K(x, y);
+      let dx = Math.abs(x - hx), dy = Math.abs(y - hy);
+      dx = Math.min(dx, COLS - dx); dy = Math.min(dy, ROWS - dy);
+      if (dx + dy < away || this.orbs.has(k) || this.rocks.has(k) || this.inBody(x, y) >= 0
+          || this.inBoss(x, y, 2) || this.beasts.some(b => b.pos[0] === x && b.pos[1] === y)) continue;
+      return [x, y];
+    }
+    return null;
+  }
+  fillOrbs() {
+    const names = Object.keys(ELEMENTS);
+    const w = names.map(n => ELEMENTS[n].weight / (n === "Nature" ? (1 + .5 * this.level) * (this.super ? 4 : 1) : 1));
+    const sum = w.reduce((a, b) => a + b);
+    while (this.orbs.size < 3) {
+      const c = this.freeCell(3);
+      if (!c) return;
+      let r = Math.random() * sum, i = 0;
+      while (i < w.length - 1 && (r -= w[i]) > 0) i++;
+      this.orbs.set(K(...c), {x: c[0], y: c[1], name: names[i]});
+    }
+  }
+  toughness() { return Math.max(1, this.power + ri(-5, 6 + (this.super ? 6 : 2) * this.level)); }
+  addRocks(n) {
+    while (n-- > 0) {
+      const c = this.freeCell(7);
+      if (c && this.rocks.size < 22) this.rocks.set(K(...c), {x: c[0], y: c[1], tough: this.toughness()});
+    }
+  }
+  addBeast() {
+    const c = this.freeCell(9);
+    if (c) this.beasts.push({pos: c, prev: c, tough: this.toughness(), seed: rnd(0, 9)});
+  }
+
+  /* magical beasts */
+  spawnWild() {
+    const open = KINDS.filter(k => POWERS[k].level <= this.level);
+    const fresh = open.filter(k => !this.rank[k]);
+    const weak = open.filter(k => (this.rank[k] < 3 && !(this.super && k === "phoenix")) || (k === "phoenix" && !this.phoenix && !this.super));
+    const c = this.freeCell(7);
+    if (!c) return;
+    const pos = [clamp(c[0], 1, COLS - 2), clamp(c[1], 1, ROWS - 2)];
+    this.wild = {kind: pick(fresh.length ? fresh : weak.length ? weak : open.filter(k => k !== "phoenix")), pos, prev: pos, acc: 0, left: 20};
+    this.burst(pos, POWERS[this.wild.kind].color, 20);
+  }
+  updateWild(dt) {
+    const w = this.wild;
+    if (!w) {
+      if ((this.wildWait -= dt) <= 0) this.spawnWild();
+      return;
+    }
+    if (this.t.gaze <= 0) w.acc += dt * (this.t.pull > 0 ? 7 : 2.4) * (this.t.slow > 0 ? .5 : 1);
+    if (w.acc >= 1) {
+      w.acc--; w.prev = w.pos;
+      const [hx, hy] = this.body[0], sign = this.t.pull > 0 ? 1 : -1;
+      const far = c => sign * (Math.abs(c[0] - hx) + Math.abs(c[1] - hy));
+      const moves = DIRS.map(d => [w.pos[0] + d[0], w.pos[1] + d[1]])
+        .filter(([x, y]) => x > 0 && y > 0 && x < COLS - 1 && y < ROWS - 1);
+      w.pos = sign > 0 || Math.random() < .4 ? moves.reduce((p, c) => far(c) < far(p) ? c : p) : pick(moves);
+    }
+    if (this.eatWild()) return;
+    if ((w.left -= dt) <= 0) {                           // it leaves, but comes back later
+      this.burst(w.pos, POWERS[w.kind].color, 14); this.wild = null; this.wildWait = 5;
+    }
+  }
+  eatWild() {
+    const w = this.wild, [hx, hy] = this.body[0];
+    if (!w || Math.abs(w.pos[0] - hx) > 1 || Math.abs(w.pos[1] - hy) > 1) return false;
+    const k = w.kind, p = POWERS[k], first = !this.rank[k];
+    this.wild = null; this.wildWait = this.super ? 14 : 6;
+    this.rank[k] = Math.min(3, this.rank[k] + 1);
+    if (k === "phoenix") this.phoenix = true;
+    this.power += 3; this.score += 50 * (this.level + 1); this.mana = Math.min(MAX_MANA, this.mana + 3);
+    this.burst(w.pos, p.color, 40, 220); play("evolve");
+    if (this.caught === KINDS.length && !this.super) this.becomeSuper();
+    else if (first) {
+      this.t.evolve = 2.2; this.t.ghost = Math.max(this.t.ghost, 1.5);
+      this.news = {title: `You ate the ${p.beast}!`, sub: `New power: ${p.name}`, note: p.text};
+    } else this.say(w.pos, `${p.name} ${"★".repeat(this.rank[k])}`, GOLD);
+    return true;
+  }
+  becomeSuper() {
+    this.super = true; this.phoenix = true;
+    for (const k of KINDS) this.rank[k] = Math.max(2, this.rank[k]);
+    this.power *= 2; this.maxHearts = this.hearts = 8; this.mana = MAX_MANA; this.score += 1000;
+    this.t.evolve = 4; this.t.ghost = 5; this.t.flash = this.t.shake = .4;
+    this.body.forEach(c => { this.burst(c, GOLD, 8, 260); this.burst(c, pick(KINDS.map(k => POWERS[k].color)), 8, 200); });
+    this.news = {title: "You are the Super Dragon!", sub: "All 8 magical beasts live in you",
+      note: "Double Power, double boss damage, 8 hearts, half-price attacks", big: true};
+  }
+
+  /* effects */
+  burst(c, color, n = 16, speed = 130) {
+    for (let i = 0; i < n; i++) {
+      const a = rnd(0, TAU), v = rnd(.25, 1) * speed * 2, life = rnd(.3, .75);
+      this.particles.push({x: (c[0] + .5) * C, y: (c[1] + .5) * C, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        life, full: life, color, size: rnd(4, 10)});
+    }
+  }
+  say(c, text, color = [236, 238, 248]) {
+    const x = (c[0] + .5) * C;
+    let y = c[1] * C;
+    while (this.floats.some(f => Math.abs(f.x - x) < 260 && Math.abs(f.y - y) < 38)) y -= 38;
+    this.floats.push({x, y, text, color, life: 1.1});
+  }
+
+  /* actions */
+  turn(d) {
+    const last = this.turns.length ? this.turns[this.turns.length - 1] : this.dir;
+    if (this.turns.length < 2 && !same(d, last) && !(d[0] === -last[0] && d[1] === -last[1])) this.turns.push(d);
+  }
+  usePower(key) {
+    const p = POWERS[key], t = this.t;
+    if (this.state !== "play" || this.paused || this.help || t.evolve > 0 || t.intro > 0 || !p.key) return false;
+    if (!this.unlocked(key) || this.mana < this.cost(key)) {
+      this.say(this.body[0], this.unlocked(key) ? "Need mana" : `Eat a ${p.beast} first`, [160, 168, 200]);
+      play("no"); return false;
+    }
+    if (this.rest[key] > 0) {
+      this.say(this.body[0], `${p.name} rests: ${Math.ceil(this.rest[key])}s`, [160, 168, 200]); play("no"); return false;
+    }
+    if (key in this.rest) this.rest[key] = 25;
+    this.mana -= this.cost(key); const x = this.extra(key); play("power"); this.say(this.body[0], p.name, GOLD);
+    if (key === "dash") t.dash = 1.6 + .5 * x;
+    else if (key === "gaze") { t.gaze = 6 + 1.5 * x; t.flash = .25; }
+    else if (key === "pull") t.pull = 5 + 2 * x;
+    else if (key === "fire") t.fire = 1.3 + .4 * x;
+    else if (key === "heal") {
+      this.hearts = Math.min(this.maxHearts, this.hearts + (x > 1 ? 2 : 1)); this.burst(this.body[0], p.color, 30, 160);
+    } else if (key === "shield") this.shield = x > 1 ? 2 : 1;
+    else if (key === "storm") {
+      t.flash = t.shake = .35;
+      for (const c of [...this.beasts.map(b => b.pos), ...[...this.rocks.values()].map(r => [r.x, r.y])]) {
+        this.addBolt(c); this.destroy(c);
+      }
+      if (this.boss) { this.addBolt(this.boss.pos); this.strike(5 + 2 * x); }
+    }
+    return true;
+  }
+  addBolt(c) {
+    this.bolts.push({c, life: .35, jag: Array.from({length: 10}, () => rnd(-34, 34))});
+  }
+  destroy(c) {
+    let hit = false;
+    const rock = this.rocks.get(K(...c));
+    if (rock) {
+      this.rocks.delete(K(...c)); this.score += 5 + rock.tough;
+      this.burst(c, [150, 156, 180]); hit = true;
+    }
+    this.beasts = this.beasts.filter(b => {
+      if (!same(b.pos, c)) return true;
+      const gain = 15 + b.tough;
+      this.score += gain; this.power++; this.mana = Math.min(MAX_MANA, this.mana + 1);
+      this.burst(c, [255, 120, 150], 22); this.say(c, "+" + gain, GOLD); hit = true;
+      return false;
+    });
+    if (hit) play("smash");
+    return hit;
+  }
+  hurt() {
+    if (this.shield > 0) {
+      this.shield--; this.t.ghost = 1.2; this.t.shake = .15;
+      this.burst(this.body[0], POWERS.shield.color, 24, 200); this.say(this.body[0], "Blocked!", POWERS.shield.color);
+      play("smash"); return;
+    }
+    this.hearts--; this.t.ghost = 1.8; this.t.shake = .3;
+    this.burst(this.body[0], [255, 80, 90], 24, 180); play("hurt");
+    if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+    if (this.hearts > 0) return;
+    if (this.phoenix) {
+      this.phoenix = false; this.hearts = this.maxHearts; this.t.ghost = 3; this.t.flash = .4;
+      this.say(this.body[0], "Phoenix Rebirth!", [255, 150, 60]);
+      this.body.forEach((c, i) => i % 2 || this.burst(c, [255, 150, 60], 8));
+      play("evolve");
+    } else { this.state = "over"; this.saveBest(); play("over"); }
+  }
+  eat(c) {
+    const {name} = this.orbs.get(K(...c)), el = ELEMENTS[name];
+    this.orbs.delete(K(...c));
+    this.colors.unshift(el.color);                       // new colour enters at the head
+    if (this.boss) this.magic.push({x: c[0], y: c[1], color: el.color, dmg: name === "Ember" ? 2 : 1});
+    else this.xp++;
+    this.power++; this.mana = Math.min(MAX_MANA, this.mana + 1); this.score += 10 * (this.level + 1);
+    if (name === "Ember") this.power += 2;
+    else if (name === "Frost") this.t.slow = 4;
+    else if (name === "Storm") this.mana = Math.min(MAX_MANA, this.mana + 3);
+    else if (name === "Shadow") this.t.ghost = Math.max(this.t.ghost, 2.5);
+    else this.hearts = Math.min(this.maxHearts, this.hearts + 1);
+    this.say(c, el.bonus, el.color); this.burst(c, el.color); play("eat");
+    this.fillOrbs();
+    if (this.xp >= orbsNeeded(this.level) && !this.boss) this.startBoss();
+  }
+
+  /* bosses */
+  startBoss() {
+    const elder = this.level >= BOSSES.length, kind = elder ? ri(0, BOSSES.length - 1) : this.level;
+    const [hx, hy] = this.body[0], hp = Math.ceil(bossHealth(this.level) * (this.super ? 2 : 1));
+    const pos = [hx >= COLS >> 1 ? 5 : COLS - 6, hy >= ROWS >> 1 ? 5 : ROWS - 6];
+    this.boss = {kind, name: (elder ? "Elder " : "") + BOSSES[kind].name, pos, prev: pos, hp, max: hp,
+      acc: 0, wait: 2, turn: 0, charge: null, cd: 0, hit: 0};
+    this.beasts.forEach(b => this.burst(b.pos, [240, 160, 190], 8));
+    this.beasts = []; this.wild = null; this.wildWait = 4;
+    this.clearUnderBoss(3);
+    this.mana = Math.min(MAX_MANA, this.mana + 3);
+    this.t.intro = 2.4; this.t.shake = .3; this.t.ghost = Math.max(this.t.ghost, 1.5);
+    if (!store.get("guide") && !Game.guideSeen) { Game.guideSeen = this.help = true; store.set("guide", "1"); }
+    play("over");
+  }
+  clearUnderBoss(reach = 1) {
+    for (const m of [this.rocks, this.orbs]) for (const [k, o] of m) if (this.inBoss(o.x, o.y, reach)) {
+      m.delete(k);
+      if (m === this.rocks) this.burst([o.x, o.y], [150, 156, 180], 6);
+    }
+    this.fillOrbs();
+  }
+  strike(damage) {
+    if (this.super) damage *= 2;
+    const b = this.boss, col = BOSSES[b.kind].color;
+    b.hp -= damage; b.hit = .18;
+    this.say([b.pos[0], b.pos[1] - 1], "-" + damage, GOLD); this.burst(b.pos, col, 12, 200); play("smash");
+    if (b.hp > 0) return;
+    const gain = 100 * (this.level + 1);
+    this.score += gain;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) this.burst([b.pos[0] + i, b.pos[1] + j], pick([GOLD, col]), 12, 260);
+    this.say(b.pos, "+" + gain, GOLD); this.t.shake = .4;
+    this.boss = null; this.evolve();
+  }
+  checkBoss() {
+    if (this.state !== "play" || !this.inBoss(...this.body[0])) return;
+    if (this.t.dash > 0 || this.t.gaze > 0) {
+      if (this.boss.cd <= 0) { this.boss.cd = .6; this.strike(this.t.dash > 0 ? 3 + this.extra("dash") : 2 + this.extra("gaze")); }
+    } else if (this.t.ghost <= 0) this.hurt();
+  }
+  bossAttack() {
+    const b = this.boss, list = BOSSES[b.kind].attacks, attack = list[b.turn++ % list.length];
+    const [bx, by] = b.pos, [hx, hy] = this.body[0], aim = Math.atan2(hy - by, hx - bx);
+    const color = mix(BOSSES[b.kind].color, [255, 60, 80], .45), cells = new Map();
+    const add = (x, y) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS) cells.set(K(x, y), [x, y]); };
+    const shoot = (a, v) => this.shots.push({x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, color});
+    if (attack === "slam") {
+      for (let o = -1; o < 2; o++) {
+        for (let x = 0; x < COLS; x++) add(x, by + o);
+        for (let y = 0; y < ROWS; y++) add(bx + o, y);
+      }
+    } else if (attack === "strikes") {
+      const spots = [[hx + this.dir[0] * 6, hy + this.dir[1] * 6]];
+      for (let i = 0; i < 5 + this.stage; i++) spots.push([ri(0, COLS - 1), ri(0, ROWS - 1)]);
+      for (const [x, y] of spots) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) add(mod(x + i, COLS), mod(y + j, ROWS));
+    } else if (attack === "charge") {
+      let d, n;
+      if (Math.abs(hx - bx) >= Math.abs(hy - by)) { d = hx > bx ? RIGHT : LEFT; n = d === RIGHT ? COLS - 2 - bx : bx - 1; }
+      else { d = hy > by ? DOWN : UP; n = d === DOWN ? ROWS - 2 - by : by - 1; }
+      for (let i = 0; i < n + 2; i++) for (let o = -1; o < 2; o++) add(bx + d[0] * i + (d[0] ? 0 : o), by + d[1] * i + (d[1] ? 0 : o));
+      b.charge = {d, n, delay: .9};
+    } else if (attack === "spread") {
+      const n = 3 + (this.stage >> 1);
+      for (let i = 0; i < n; i++) shoot(aim + (i - (n - 1) / 2) * .3, 7);
+    } else {
+      const n = 10 + this.stage;
+      for (let i = 0; i < n; i++) shoot(aim + (i + .5) / n * TAU, 6);
+    }
+    if (cells.size) this.marks.push({cells, t: .9, total: .9, kind: attack});
+    b.wait = this.super ? Math.max(.9, 1.9 - .06 * this.level) : Math.max(1.5, 3.2 - .2 * this.level);
+  }
+  moveBoss(d) {
+    const b = this.boss;
+    b.prev = b.pos;
+    b.pos = [clamp(b.pos[0] + d[0], 1, COLS - 2), clamp(b.pos[1] + d[1], 1, ROWS - 2)];
+    this.clearUnderBoss(); this.checkBoss();
+  }
+  updateBoss(dt) {
+    for (const m of this.magic.slice()) {                // your shots home in on the boss
+      const dx = this.boss.pos[0] - m.x, dy = this.boss.pos[1] - m.y, dist = Math.hypot(dx, dy);
+      if (dist < 1.3) {
+        this.magic.splice(this.magic.indexOf(m), 1); this.strike(m.dmg);
+        if (!this.boss) return;
+        continue;
+      }
+      const s = Math.min(dist, 24 * dt) / dist;
+      m.x += dx * s; m.y += dy * s;
+    }
+    const b = this.boss, head = this.body[0], t = this.t;
+    b.cd = Math.max(0, b.cd - dt); b.hit = Math.max(0, b.hit - dt);
+    if (t.gaze > 0) return;
+    if (t.slow > 0) dt *= .5;
+    const safe = () => t.ghost > 0 || t.dash > 0;
+    this.shots = this.shots.filter(s => {
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      if (s.x < -1 || s.y < -1 || s.x > COLS || s.y > ROWS) return false;
+      if (Math.hypot(s.x - head[0], s.y - head[1]) < .7 && !safe()) { this.hurt(); return false; }
+      return true;
+    });
+    this.marks = this.marks.filter(m => {
+      m.t -= dt;
+      if (m.t > 0) return true;
+      if (m.kind === "charge") return false;
+      t.shake = .2;
+      const all = [...m.cells.values()];
+      for (let i = 0; i < 26; i++) this.burst(pick(all), [255, 140, 110], 3, 90);
+      if (m.cells.has(K(...head)) && !safe()) this.hurt();
+      return false;
+    });
+    if (this.state !== "play") return;
+    if (b.charge) {
+      if (b.charge.delay > 0) { b.charge.delay -= dt; return; }
+      b.acc += dt * 24;
+      while (b.acc >= 1 && this.state === "play") {
+        b.acc--;
+        if (b.charge.n-- <= 0) { b.charge = null; b.acc = 0; b.prev = b.pos; t.shake = .25; return; }
+        this.moveBoss(b.charge.d);
+        if (!this.boss) return;
+      }
+      return;
+    }
+    b.acc += dt * (1.3 + .12 * this.stage);
+    if (b.acc >= 1) {
+      b.acc--;
+      const dx = head[0] - b.pos[0], dy = head[1] - b.pos[1];
+      this.moveBoss(Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]);
+      if (this.state !== "play" || !this.boss) return;
+    }
+    b.wait -= dt;
+    if (b.wait <= 0) this.bossAttack();
+  }
+  evolve() {
+    this.level++; this.xp = 0; this.power += 3;
+    this.boss = null; this.marks = []; this.shots = []; this.magic = [];
+    this.maxHearts = this.super ? 8 : Math.min(6, 3 + (this.level >> 1)); this.mana = MAX_MANA;
+    if (this.level < STAGES.length) this.hearts = Math.min(this.maxHearts, this.hearts + 1);   // no free healing later
+    const come = KINDS.filter(k => POWERS[k].level === this.level).map(k => POWERS[k].beast);
+    const todo = KINDS.length - this.caught;
+    this.news = {
+      title: this.level < STAGES.length && !this.super ? `You evolved: ${STAGES[this.stage].name}!` : `Level ${this.level + 1}`,
+      sub: come.length ? `${come.join(" and ")} can now appear` : this.super ? "Your legend grows" : "Every magical beast is out there",
+      note: this.super ? "Faster world, stronger bosses" : `Eat ${todo} more kind${todo > 1 ? "s" : ""} of beast to become the Super Dragon`};
+    const keep = Math.max(START_LENGTH + this.stage, Math.floor(this.body.length * 2 / 3));
+    this.body.slice(keep).forEach(c => this.burst(c, [210, 214, 230], 5, 60));
+    for (const a of [this.body, this.prev, this.colors]) a.length = Math.min(a.length, keep);
+    this.t.evolve = 2.6; this.t.flash = .4; this.t.ghost = 4.2;
+    this.body.forEach(c => this.burst(c, GOLD, 5, 170));
+    this.rocks.clear();
+    this.beasts.forEach(b => { b.tough = this.toughness(); });
+    this.addRocks(Math.min(16, 3 + this.level * 2));
+    play("evolve");
+  }
+
+  /* time */
+  step() {
+    if (this.turns.length) this.dir = this.turns.shift();
+    const [hx, hy] = this.body[0], head = [mod(hx + this.dir[0], COLS), mod(hy + this.dir[1], ROWS)];
+    const old = this.body.slice(), growing = this.orbs.has(K(...head));
+    this.body.unshift(head);
+    if (!growing) this.body.pop();
+    this.prev = [...old, old[old.length - 1]].slice(0, this.body.length);
+    if (growing) this.eat(head);
+    this.checkHead(); this.checkBoss(); this.eatWild();
+    const bite = this.inBody(...head, 1);
+    if (bite > 0 && this.t.ghost <= 0 && this.state === "play") {
+      const cut = Math.max(3, bite);
+      this.body.slice(cut).forEach(c => this.burst(c, [255, 80, 90], 4, 80));
+      for (const a of [this.body, this.prev, this.colors]) a.length = Math.min(a.length, cut);
+      this.hurt();
+    }
+    if (this.t.pull > 0) this.pullOrbs();
+  }
+  checkHead() {
+    const head = this.body[0], beast = this.beasts.find(b => same(b.pos, head)), rock = this.rocks.get(K(...head));
+    if (!beast && !rock) return;
+    const safe = this.beatable((beast || rock).tough) || (beast && this.t.gaze > 0) || this.t.dash > 0;
+    if (!safe && this.t.ghost > 0) return;
+    this.destroy(head);
+    if (!safe) this.hurt();
+  }
+  pullOrbs() {
+    const [hx, hy] = this.body[0];
+    for (const [k, o] of [...this.orbs]) {
+      const dx = hx - o.x, dy = hy - o.y;
+      if (Math.abs(dx) + Math.abs(dy) <= 1) continue;
+      const wide = Math.abs(dx) >= Math.abs(dy), x = o.x + (wide ? Math.sign(dx) : 0), y = o.y + (wide ? 0 : Math.sign(dy));
+      if (this.inBody(x, y) >= 0 || this.rocks.has(K(x, y)) || this.orbs.has(K(x, y)) || this.inBoss(x, y)) continue;
+      this.orbs.delete(k); this.orbs.set(K(x, y), {x, y, name: o.name});
+    }
+  }
+  moveBeasts() {
+    const [hx, hy] = this.body[0];
+    for (const b of this.beasts) {
+      b.prev = b.pos;
+      const moves = DIRS.map(d => [b.pos[0] + d[0], b.pos[1] + d[1]]).filter(([x, y]) =>
+        x >= 0 && y >= 0 && x < COLS && y < ROWS && this.inBody(x, y, 1) < 0 && !this.rocks.has(K(x, y))
+        && !this.beasts.some(o => o.pos[0] === x && o.pos[1] === y));
+      if (!moves.length) continue;
+      const sign = this.beatable(b.tough) ? -1 : 1;      // strong ones hunt, weak ones flee
+      const far = c => sign * (Math.abs(c[0] - hx) + Math.abs(c[1] - hy));
+      b.pos = Math.random() < .65 ? moves.reduce((p, c) => far(c) < far(p) ? c : p) : pick(moves);
+    }
+    this.checkHead();
+  }
+  breatheFire() {
+    const [hx, hy] = this.body[0], [dx, dy] = this.dir, reach = 8 + 2 * this.extra("fire") + (this.super ? 3 : 0);
+    for (let f = 1; f <= reach; f++) for (let s = -1 - Math.floor(f / 5); s < 2 + Math.floor(f / 5); s++) {
+      const c = [hx + dx * f - dy * s, hy + dy * f + dx * s];
+      this.destroy(c);
+      if (this.boss && this.boss.cd <= 0 && this.inBoss(...c)) { this.boss.cd = .35; this.strike(1); }
+    }
+    const base = Math.atan2(dy, dx), own = this.speed() * C;
+    for (let i = 0; i < 6; i++) {
+      const a = base + rnd(-.27, .27), v = rnd(600, 1040), life = reach * C / 1040 * rnd(.7, 1.1);
+      this.particles.push({x: (hx + .5 + dx) * C, y: (hy + .5 + dy) * C, vx: Math.cos(a) * v + dx * own, vy: Math.sin(a) * v + dy * own,
+        life, full: life, size: rnd(10, 22), flame: true,
+        color: pick(this.super ? [[255, 90, 40], [255, 226, 120], [90, 190, 255], [190, 130, 255], [110, 240, 150]] : [[255, 90, 40], [255, 160, 50], [255, 226, 120]])});
+    }
+  }
+  update(dt) {
+    const t = this.t;
+    this.clock += dt;
+    this.particles = this.particles.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; return (p.life -= dt) > 0; }).slice(-600);
+    this.floats = this.floats.filter(f => { f.y -= 64 * dt; return (f.life -= dt) > 0; });
+    this.bolts = this.bolts.filter(b => (b.life -= dt) > 0);
+    t.shake = Math.max(0, t.shake - dt); t.flash = Math.max(0, t.flash - dt);
+    if (this.state !== "play" || this.paused || this.help) return;
+    for (const k of ["evolve", "intro"]) if (t[k] > 0) { t[k] = Math.max(0, t[k] - dt); return; }
+    for (const k in this.rest) this.rest[k] = Math.max(0, this.rest[k] - dt);
+    for (const k of ["dash", "gaze", "pull", "fire", "ghost", "slow"]) t[k] = Math.max(0, t[k] - dt);
+    if (t.fire > 0) this.breatheFire();
+    if (t.dash > 0) this.burst(this.body[this.body.length - 1], this.colors[this.colors.length - 1], 1, 40);
+    this.stepAcc += dt * this.speed();
+    while (this.stepAcc >= 1 && this.state === "play" && t.evolve <= 0 && t.intro <= 0) { this.stepAcc--; this.step(); }
+    if (this.state !== "play") return;
+    if (this.boss) { if (t.intro <= 0) this.updateBoss(dt); return; }
+    this.updateWild(dt);
+    if (t.evolve > 0) return;
+    if (t.gaze <= 0) {
+      this.beastAcc += dt * Math.min(6.5, 2 + .35 * this.level) * (t.slow > 0 ? .4 : 1);
+      if (this.beastAcc >= 1) { this.beastAcc--; this.moveBeasts(); }
+    }
+    if (this.stage >= 1 && (this.spawnAcc += dt) > Math.max(this.super ? 1.5 : 2.5, 7 - this.level * .6)) {
+      this.spawnAcc = 0;
+      if (this.beasts.length < Math.min(14, 1 + this.level)) this.addBeast();
+      if (this.rocks.size < 3 + this.level * 2) this.addRocks(1);
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+const canvas = $("c");
+let ctx = canvas.getContext("2d");                        // swapped briefly to draw the button icons
+let unit = .5;                                           // screen pixels per drawing unit
+const glows = new Map();
+function glow(p, r, color, strength = .5) {
+  const c = color.map(v => clamp(Math.round(v / 24) * 24, 0, 255)), k = c.join();
+  let g = glows.get(k);
+  if (!g) {
+    if (glows.size > 200) glows.clear();
+    g = document.createElement("canvas"); g.width = g.height = 64;
+    const x = g.getContext("2d"), f = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (let i = 0; i <= 6; i++) f.addColorStop(i / 6, `rgba(${k},${(1 - i / 6) ** 2})`);
+    x.fillStyle = f; x.fillRect(0, 0, 64, 64); glows.set(k, g);
+  }
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = Math.min(1, strength);
+  ctx.drawImage(g, p[0] - r, p[1] - r, r * 2, r * 2);
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+}
+function dot(p, r, color) { ctx.fillStyle = css(color); ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0, r), 0, TAU); ctx.fill(); }
+function oval(x, y, rx, ry, color) { ctx.fillStyle = css(color); ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill(); }
+function path(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); }
+function shape(pts, color, line, w = 4) {
+  path(pts); ctx.closePath(); ctx.fillStyle = css(color); ctx.fill();
+  if (line) { ctx.strokeStyle = css(line); ctx.lineWidth = w; ctx.stroke(); }
+}
+function lines(pts, color, w) { path(pts); ctx.strokeStyle = css(color); ctx.lineWidth = w; ctx.stroke(); }
+function word(s, x, y, size, color) {
+  ctx.font = `700 ${size}px ui-rounded,"Trebuchet MS",system-ui,sans-serif`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = css(color); ctx.fillText(s, x, y);
+}
+const mid = c => [(c[0] + .5) * C, (c[1] + .5) * C];
+function slide(a, b, t) {                                // no slide when wrapping round an edge
+  const q = mid(b);
+  if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1) return q;
+  const p = mid(a);
+  return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function label(g, n, x, y) {
+  const size = n > 99 ? (unit < .45 ? 29 : 24) : unit < .45 ? 34 : 29, w = String(n).length * size * .58 + 7, h = size * .92;
+  ctx.fillStyle = "rgb(12,14,24)"; ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(x - w / 2, y - h / 2, w, h, 8) : ctx.rect(x - w / 2, y - h / 2, w, h);
+  ctx.fill();
+  word(n, x, y + 1, size, g.beatable(n) ? [150, 245, 170] : [255, 130, 130]);
+}
+function drawWorld(g) {
+  const W = COLS * C, H = ROWS * C;
+  ctx.fillStyle = "rgb(17,20,34)"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgb(21,25,42)";
+  for (let x = 0; x < COLS; x++) for (let y = x % 2; y < ROWS; y += 2) ctx.fillRect(x * C, y * C, C, C);
+  for (const m of g.marks) {                             // danger squares fill up, then hit
+    const w = (C - 4) * (1 - m.t / m.total);
+    for (const [x, y] of m.cells.values()) {
+      ctx.fillStyle = "rgb(74,26,42)"; ctx.fillRect(x * C + 2, y * C + 2, C - 4, C - 4);
+      ctx.fillStyle = "rgb(186,48,66)"; ctx.fillRect(x * C + (C - w) / 2, y * C + (C - w) / 2, w, w);
+    }
+  }
+  let i = 0;
+  for (const o of g.orbs.values()) {
+    const p = mid([o.x, o.y]), col = ELEMENTS[o.name].color, r = 17 + 2 * Math.sin(g.clock * 4 + i++ * 2);
+    glow(p, 58, col, .6); dot(p, r, mix(col, BLACK, .25)); dot(p, r - 3, col);
+    dot([p[0] - 5, p[1] - 6], 5, mix(col, WHITE, .75));
+  }
+  for (const r of g.rocks.values()) {
+    const [x, y] = mid([r.x, r.y]);
+    const pts = Array.from({length: 9}, (_, k) => {
+      const a = k / 9 * TAU, d = 23 + (r.x * 37 + r.y * 17 + k * 29) % 8;
+      return [x + Math.cos(a) * d, y + Math.sin(a) * d];
+    });
+    shape(pts.map(p => [p[0], p[1] + 4]), [44, 49, 70]); shape(pts, [92, 100, 130], [126, 135, 168], 3);
+    label(g, r.tough, x, y);
+  }
+  const stone = g.t.gaze > 0;
+  for (const b of g.beasts) {
+    let [x, y] = slide(b.prev, b.pos, Math.min(1, g.beastAcc));
+    y += 2 * Math.sin(g.clock * 6 + b.seed);
+    const danger = !g.beatable(b.tough) && !stone, col = stone ? [140, 144, 158] : danger ? [222, 62, 92] : [240, 160, 190];
+    if (danger) {
+      glow([x, y], 52, col, .4);
+      for (let k = 0; k < 10; k++) {
+        const a = k / 10 * TAU + g.clock, at = (d, r) => [x + Math.cos(a + d) * r, y + Math.sin(a + d) * r];
+        shape([at(0, 32), at(.28, 20), at(-.28, 20)], mix(col, BLACK, .35));
+      }
+    }
+    for (const s of [-1, 1]) shape([[x + s * 6, y - 16], [x + s * 21, y - 28], [x + s * 20, y - 6]], col);
+    dot([x, y], 23, col);
+    for (const s of [-1, 1]) {
+      dot([x + s * 8, y - 8], 6, WHITE); dot([x + s * 8, y - 7], 3, [20, 20, 30]);
+      if (danger) lines([[x + s * 2, y - 13], [x + s * 15, y - 18]], [60, 8, 20], 4);
+    }
+    label(g, b.tough, x, y + 18);
+  }
+}
+
+/* One small picture per magical beast, drawn around 0,0 (about 60 wide). */
+function drawBeast(kind, t) {
+  const S = [-1, 1], col = POWERS[kind].color, dark = mix(col, BLACK, .45), light = mix(col, WHITE, .45), ink = [22, 18, 30];
+  const eyes = (x, y, r, c = WHITE) => { for (const s of S) { dot([s * x, y], r, c); dot([s * x, y + 1], r * .5, ink); } };
+  if (kind === "dash") {                                 // Jackalope: long ears and antlers
+    for (const s of S) {
+      lines([[s * 5, -14], [s * 9, -32], [s * 18, -40]], [120, 84, 50], 4); lines([[s * 8, -28], [s * 2, -38]], [120, 84, 50], 3);
+      ctx.save(); ctx.rotate(s * (.75 + .06 * Math.sin(t * 6))); oval(0, -30, 7, 18, dark); oval(0, -30, 4, 13, [255, 190, 180]); ctx.restore();
+    }
+    oval(0, 4, 21, 20, dark); oval(0, 4, 18, 17, col); oval(0, 12, 10, 7, light);
+    dot([0, 8], 3, [230, 110, 120]); eyes(8, 0, 5);
+  } else if (kind === "gaze") {                          // Basilisk: hooded serpent with a red comb
+    shape([[0, -20], [-28, -4], [-20, 22], [0, 30], [20, 22], [28, -4]], dark, light, 3);
+    for (const o of [-9, 0, 9]) shape([[o - 6, -18], [o * 1.4, -36], [o + 6, -18]], [235, 70, 80]);
+    oval(0, -4, 16, 18, col);
+    for (const s of S) { dot([s * 7, -7], 6, [255, 240, 110]); lines([[s * 7, -11], [s * 7, -3]], ink, 3); }
+    lines([[0, 10], [0, 20], [-4, 26]], [235, 70, 80], 3); lines([[0, 20], [4, 26]], [235, 70, 80], 3);
+  } else if (kind === "pull") {                          // Kraken: dome and waving arms
+    for (let i = -2; i < 3; i++) {
+      const k = 5 * Math.sin(t * 4 + i);
+      lines([[i * 8, 6], [i * 13 + k, 20], [i * 12 - k, 33]], dark, 9); lines([[i * 8, 6], [i * 13 + k, 20], [i * 12 - k, 33]], col, 5);
+    }
+    oval(0, -8, 23, 25, dark); oval(0, -8, 20, 22, col); oval(-7, -18, 5, 7, light); eyes(8, -2, 6);
+  } else if (kind === "fire") {                          // Salamander: burning lizard
+    lines([[0, 10], [10, 24], [2, 36]], dark, 10);
+    for (const s of S) { lines([[s * 8, -4], [s * 26, -12]], dark, 7); lines([[s * 8, 12], [s * 25, 20]], dark, 7); }
+    for (let i = 0; i < 3; i++) { const h = 10 + 4 * Math.sin(t * 11 + i * 2); shape([[-8, i * 9 - 4], [0, i * 9 - 4 - h * 1.5], [8, i * 9 - 4]], [255, 206, 70]); }
+    oval(0, 4, 12, 18, col); oval(0, 6, 5, 11, [255, 206, 70]);
+    shape([[-13, -14], [-8, -32], [8, -32], [13, -14], [0, -6]], col, dark, 3); eyes(7, -21, 4, [255, 240, 140]);
+  } else if (kind === "storm") {                         // Thunderbird: jagged wings
+    const f = 6 * Math.sin(t * 8);
+    for (const s of S) shape([[s * 6, -8], [s * 24, -26 - f], [s * 40, -18 - f], [s * 30, -8 - f / 2], [s * 38, 2], [s * 24, 4], [s * 28, 16], [s * 8, 12]], dark, light, 3);
+    shape([[-8, 14], [-12, 34], [0, 26], [12, 34], [8, 14]], dark); oval(0, 2, 13, 20, col);
+    shape([[3, -6], [-7, 6], [0, 6], [-4, 18], [8, 3], [1, 3]], [255, 226, 90]);
+    dot([0, -18], 12, light); shape([[-5, -15], [5, -15], [0, -5]], [255, 190, 70]); eyes(6, -20, 3.5, [255, 240, 130]);
+  } else if (kind === "heal") {                          // Unicorn
+    shape([[-5, -22], [0, -46], [5, -22]], GOLD, [190, 130, 40], 2);
+    for (const s of S) shape([[s * 8, -20], [s * 17, -34], [s * 19, -14]], WHITE, [200, 180, 210], 2);
+    for (let i = 0; i < 4; i++) dot([-18 + 2 * Math.sin(t * 3 + i), -14 + i * 11], 9, [[255, 130, 190], [190, 140, 255], [120, 200, 255], [255, 170, 210]][i]);
+    oval(0, -6, 17, 19, [248, 244, 255]); oval(0, 14, 12, 14, [248, 244, 255]); oval(0, 19, 10, 8, [255, 205, 222]);
+    for (const s of S) dot([s * 4, 19], 2, [170, 100, 130]); eyes(9, -5, 5, [120, 90, 200]);
+  } else if (kind === "shield") {                        // Turtle
+    for (const s of S) { const k = 3 * Math.sin(t * 5 + s); oval(s * 22, -14 + k, 8, 7, light); oval(s * 22, 17 - k, 8, 7, light); }
+    oval(0, -28, 10, 11, light); eyes(5, -31, 3.5); dot([0, 0], 27, dark); dot([0, 0], 23, col);
+    shape(Array.from({length: 6}, (_, i) => [Math.cos(i / 6 * TAU) * 11, Math.sin(i / 6 * TAU) * 11]), light, dark, 3);
+    for (let i = 0; i < 6; i++) { const c = Math.cos(i / 6 * TAU), d = Math.sin(i / 6 * TAU); lines([[c * 11, d * 11], [c * 23, d * 23]], dark, 3); }
+  } else {                                               // Phoenix
+    const f = 7 * Math.sin(t * 7);
+    for (const o of [-1, 0, 1]) { shape([[o * 4 - 4, 12], [o * 15, 42 - Math.abs(o) * 6], [o * 4 + 4, 12]], [255, 90, 60]); dot([o * 14, 36 - Math.abs(o) * 6], 4, [255, 230, 120]); }
+    for (const s of S) { shape([[s * 6, -8], [s * 26, -30 - f], [s * 42, -20 - f], [s * 34, -4], [s * 24, 6], [s * 8, 12]], [255, 90, 60]);
+      shape([[s * 6, -4], [s * 24, -20 - f], [s * 28, -6], [s * 8, 8]], [255, 206, 90]); }
+    oval(0, 0, 12, 19, col); dot([0, -20], 11, [255, 200, 90]);
+    for (const o of [-6, 0, 6]) shape([[o - 3, -28], [o * 1.6, -42], [o + 3, -28]], [255, 90, 60]);
+    shape([[-4, -17], [4, -17], [0, -8]], [200, 90, 40]); eyes(5, -22, 3.5);
+  }
+}
+function drawWild(g) {
+  const w = g.wild;
+  if (!w) return;
+  if (w.left < 4 && Math.floor(g.clock * 5) % 2) return;   // blinks before it leaves
+  const p = POWERS[w.kind], [x, y] = slide(w.prev, w.pos, Math.min(1, w.acc)), bob = 4 * Math.sin(g.clock * 4);
+  glow([x, y], 130, p.color, .75); glow([x, y], 70, GOLD, .4);
+  ctx.strokeStyle = css(GOLD); ctx.lineWidth = 5; ctx.beginPath();
+  ctx.arc(x, y, 62, -Math.PI / 2, -Math.PI / 2 + TAU * w.left / 20); ctx.stroke();
+  ctx.save(); ctx.translate(x, y + bob); ctx.scale(1.25, 1.25); drawBeast(w.kind, g.t.gaze > 0 ? 0 : g.clock); ctx.restore();
+  const size = Math.max(28, 12 / unit), half = p.beast.length * size * .3;
+  word(p.beast, clamp(x, half, COLS * C - half), y > ROWS * C - 110 ? y - 82 : y + 84, size, GOLD);
+}
+
+function drawBoss(g) {
+  const b = g.boss;
+  if (!b) return;
+  const stone = g.t.gaze > 0;
+  let [x, y] = slide(b.prev, b.pos, Math.min(1, b.acc));
+  if (b.charge && b.charge.delay > 0 && !calm) x += rnd(-5, 5);
+  const col = b.hit > 0 ? WHITE : stone ? [140, 144, 158] : BOSSES[b.kind].color, t = stone ? 0 : g.clock;
+  const dark = mix(col, BLACK, .45), light = mix(col, WHITE, .35);
+  glow([x, y], 170, col, .35);
+  ctx.save(); ctx.translate(x, y);
+  const h = mid(g.body[0]), look = Math.atan2(h[1] - y, h[0] - x);
+  const eyes = (ex, ey, r, c) => {
+    for (const s of [-1, 1]) {
+      dot([s * ex, ey], r + 4, [16, 14, 24]); dot([s * ex, ey], r, c);
+      dot([s * ex + Math.cos(look) * r * .45, ey + Math.sin(look) * r * .45], r * .45, [16, 14, 24]);
+    }
+  };
+  const S = [-1, 1];
+  if (b.kind === 0) {                                    // Stone Golem
+    const o = 5 * Math.sin(t * 3);
+    for (const s of S) shape([[s * 46, -30 + o], [s * 84, -20 + o], [s * 88, 40 + o], [s * 56, 48 + o]], dark, light);
+    shape([[-54, -34], [-30, -52], [32, -52], [56, -32], [50, 60], [22, 78], [-26, 78], [-52, 58]], col, dark);
+    shape([[-30, -80], [28, -82], [36, -36], [-36, -34]], light, dark);
+    lines([[-20, 0], [-4, 18], [-14, 40], [4, 60]], [255, 170, 70], 5);
+    lines([[24, -10], [12, 14], [28, 34]], [255, 170, 70], 5);
+    eyes(15, -58, 8, [255, 190, 80]);
+  } else if (b.kind === 1) {                             // Sand Scorpion
+    for (const s of S) {
+      for (let i = 0; i < 3; i++) {
+        const k = 6 * Math.sin(t * 9 + i * 2 + s);
+        lines([[s * 28, 6 + i * 18], [s * 62, -6 + i * 22 + k], [s * 80, 18 + i * 24 + k]], dark, 8);
+      }
+      lines([[s * 26, -12], [s * 58, -30], [s * 50, -58]], col, 13);
+      const n = 6 + 5 * Math.sin(t * 5);
+      shape([[s * 40, -54], [s * (44 - n), -90], [s * 53, -68], [s * (66 + n), -90], [s * 66, -52]], light, dark);
+    }
+    let px = 0;
+    for (let i = 0; i < 6; i++) {
+      const a = i / 5; px = 24 * Math.sin(a * 3 + Math.sin(t * 2) * .6);
+      dot([px, 40 + a * 42], 17 - i * 1.5, dark); dot([px, 40 + a * 42], 13 - i * 1.5, col);
+    }
+    shape([[px - 9, 82], [px + 9, 82], [px + 2, 104]], [150, 230, 90]);
+    oval(0, 7, 42, 45, dark); oval(0, 7, 37, 40, col);
+    ctx.strokeStyle = css(dark); ctx.lineWidth = 4;
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, -1 + i * 16, 32, 13, 0, 0, Math.PI); ctx.stroke(); }
+    eyes(13, -16, 7, [170, 255, 110]);
+  } else if (b.kind === 2) {                             // Iron Boar
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI * (1.08 + i * .105), c = Math.cos(a), s = Math.sin(a);
+      shape([[c * 58 - s * 11, s * 58 + c * 11], [c * 94, s * 94], [c * 58 + s * 11, s * 58 - c * 11]], dark);
+    }
+    dot([0, 0], 72, dark); dot([0, 0], 66, col);
+    for (const s of S) {
+      shape([[s * 28, -50], [s * 64, -74], [s * 58, -30]], light, dark);
+      shape([[s * 26, 34], [s * 60, 30], [s * 74, -10], [s * 50, 14], [s * 24, 18]], [244, 234, 206], [120, 100, 80]);
+    }
+    oval(0, 27, 30, 21, light);
+    for (const s of S) oval(s * 12, 27, 6, 9, dark);
+    eyes(26, -14, 9, [255, 90, 70]);
+  } else if (b.kind === 3) {                             // Storm Roc
+    const f = 22 * Math.sin(t * 7);
+    for (const s of S) shape([[s * 16, -22], [s * 60, -58 - f], [s * 112, -34 - f], [s * 96, -4 - f * .5], [s * 84, 14 - f * .4],
+      [s * 66, 14], [s * 56, 34], [s * 38, 24], [s * 18, 40]], dark, light);
+    shape([[-16, 36], [-28, 88], [0, 74], [28, 88], [16, 36]], dark);
+    oval(0, 8, 32, 48, col); dot([0, -44], 28, light);
+    for (const o of [-14, 0, 14]) shape([[o - 6, -66], [o * 1.6, -96], [o + 6, -66]], [255, 226, 110]);
+    shape([[-11, -38], [11, -38], [0, -12]], [255, 190, 70], [130, 80, 20]);
+    eyes(14, -50, 7, [255, 240, 130]);
+  } else if (b.kind === 4) {                             // Frost Giant
+    for (let i = 0; i < 11; i++) {
+      const a = i / 11 * TAU + .2, r = 92 + 5 * Math.sin(t * 3 + i), c = Math.cos(a), s = Math.sin(a);
+      shape([[c * 50 - s * 15, s * 50 + c * 15], [c * r, s * r], [c * 50 + s * 15, s * 50 - c * 15]], [208, 240, 255], dark);
+    }
+    shape(Array.from({length: 8}, (_, i) => [Math.cos(i / 8 * TAU) * 64, Math.sin(i / 8 * TAU) * 64]), col, dark);
+    shape([[-34, -34], [0, -52], [34, -34], [10, -4], [-10, -4]], light);
+    shape([[-32, 14], [32, 14], [20, 46], [8, 32], [0, 66], [-8, 32], [-20, 46]], [240, 250, 255], dark);
+    eyes(21, -6, 9, [90, 200, 255]);
+  } else {                                               // Shadow Hydra
+    dot([0, 30], 56, dark); dot([0, 30], 50, col);
+    for (const i of [-1, 1, 0]) {
+      const sway = 9 * Math.sin(t * 3 + i * 2);
+      const neck = Array.from({length: 10}, (_, q) => {
+        const k = q / 9; return [i * 24 * k + i * 40 * k * k + sway * k, 24 - 86 * k + Math.abs(i) * 26 * k];
+      });
+      neck.forEach(q => dot(q, 19, dark)); neck.forEach(q => dot(q, 14, col));
+      const [hx, hy] = neck[9];
+      shape([[hx - 23, hy - 14], [hx, hy - 25], [hx + 23, hy - 14], [hx + 13, hy + 22], [hx - 13, hy + 22]], light, dark);
+      for (const s of S) {
+        shape([[hx + s * 10, hy - 18], [hx + s * 24, hy - 38], [hx + s * 20, hy - 12]], GOLD);
+        dot([hx + s * 9, hy - 3], 5, [255, 90, 130]);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+function drawSnake(g) {
+  const n = g.body.length, stage = g.form, t = Math.min(1, g.stepAcc);
+  const pts = g.body.map((c, i) => slide(g.prev[i], c, t)), base = C * (.36 + .022 * stage);
+  const ghost = g.t.ghost > 0 && Math.floor(g.clock * 5) % 2 === 0;
+  let cols = g.colors.map(c => ghost ? mix(c, WHITE, .4) : c);
+  if (stage === 6) cols = cols.map((c, i) => mix(c, [255, 250, 214], .22 + .22 * Math.sin(g.clock * 5 - i * .7)));
+  if (stage === 7) cols = cols.map((c, i) => {           // Super Dragon: gold, flame and rose run along the body
+    const fire = [GOLD, [255, 140, 50], [255, 70, 130], [255, 140, 50]], h = mod(i * .35 - g.clock * 2.5, 4), k = Math.floor(h);
+    return mix(mix(fire[k], fire[(k + 1) % 4], h - k), WHITE, ghost ? .4 : 0);
+  });
+  const radius = i => base * Math.max(.3, 1 - Math.max(0, i / Math.max(1, n - 1) - .45) * 1.15);
+  const beads = [];
+  for (let i = n - 1; i > 0; i--) {
+    const a = pts[i], b = pts[i - 1], m = dist(a, b) < C * 1.6 ? 7 : 1;
+    for (let k = 0; k < m; k++) {
+      const u = k / m;
+      beads.push([[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], radius(i - u), mix(cols[i], cols[i - 1], u)]);
+    }
+  }
+  beads.push([pts[0], radius(0), cols[0]]);
+  if (stage >= 2) for (let i = 0; i < n; i += 2) glow(pts[i], 46 + stage * 7, cols[i], .16 + .04 * stage);
+  let fwd = g.dir;
+  const d0 = dist(pts[0], pts[1]);
+  if (d0 > 1 && d0 < C * 1.6) fwd = [(pts[0][0] - pts[1][0]) / d0, (pts[0][1] - pts[1][1]) / d0];
+  for (const [p, r, c] of beads) dot(p, r + 3, mix(c, BLACK, .5));
+  for (const [p, r, c] of beads) dot(p, r, c);
+  for (const [p, r, c] of beads) dot(p, r * .45, mix(c, WHITE, .28));
+
+  for (let i = 1; i < n - 1; i++) {
+    const a = pts[i - 1], b = pts[i + 1], d = dist(a, b);
+    if (d <= 1 || d >= C * 2.4) continue;
+    const ux = (a[0] - b[0]) / d, uy = (a[1] - b[1]) / d, r = radius(i), [x, y] = pts[i];
+    const at = (f, o) => [x + ux * f - uy * o, y + uy * f + ux * o];
+    if (stage >= 2) {
+      const h = r * (.75 + .1 * stage);
+      shape([at(h * .5, r * .32), at(-h * 1.1, 0), at(h * .5, -r * .32)], stage >= 5 ? GOLD : mix(cols[i], WHITE, .7));
+    } else if (stage >= 1 || i % 2) {
+      const q = r * .4; shape([at(q, 0), at(0, q), at(-q, 0), at(0, -q)], mix(cols[i], BLACK, .4));
+    }
+    if (stage >= 3 && (i === 2 || i === Math.floor(n * 2 / 3))) for (const s of [-1, 1]) {
+      const end = at(-r * .7, s * r * (1.8 + .15 * Math.sin(g.clock * 8 + s)));
+      shape([at(r * .5, s * r * .7), end, at(-r * .6, s * r * .7)], mix(cols[i], BLACK, .25));
+      if (stage >= 5) dot(end, 5, GOLD);
+    }
+  }
+  if (stage >= 4 && n > 4) {
+    const d = dist(pts[2], pts[4]);
+    if (d > 1 && d < C * 2.4) drawWings(g, pts[3], [(pts[2][0] - pts[4][0]) / d, (pts[2][1] - pts[4][1]) / d], base, cols[3]);
+  }
+  if (stage === 7 && n > 8) {                            // a second, smaller pair of wings
+    const d = dist(pts[5], pts[7]);
+    if (d > 1 && d < C * 2.4) drawWings(g, pts[6], [(pts[5][0] - pts[7][0]) / d, (pts[5][1] - pts[7][1]) / d], base * .72, cols[6]);
+  }
+  drawHead(g, pts[0], fwd, base * (1.12 + .05 * stage), cols[0]);
+}
+function drawWings(g, p, [fx, fy], r, col) {
+  const span = {4: 3.6, 5: 4.8, 6: 5.6, 7: 6.4}[g.form] * r * (.84 + .16 * Math.sin(g.clock * 7));
+  for (const s of [-1, 1]) {
+    const at = (f, o) => [p[0] + fx * f * r - fy * s * o * span, p[1] + fy * f * r + fx * s * o * span];
+    const root = at(.6, .05), T = [at(1.5, .55), at(-.2, 1), at(-1.9, .82), at(-2.6, .5), at(-2.4, .1)], bone = mix(col, WHITE, .3);
+    shape([root, T[0], T[1], at(-1, .78), T[2], at(-1.7, .56), T[3], at(-1.8, .3), T[4]], mix(col, BLACK, .28));
+    lines([root, T[0], T[1]], bone, 6);
+    lines([T[0], T[2]], bone, 3); lines([T[0], T[3]], bone, 3);
+  }
+}
+function drawHead(g, p, [fx, fy], r, col) {
+  const stage = g.form, S = [-1, 1];
+  const at = (f, o) => [p[0] + (fx * f - fy * o) * r, p[1] + (fy * f + fx * o) * r];
+  const dark = mix(col, BLACK, .5), light = mix(col, WHITE, .3), horn = stage >= 5 ? GOLD : [236, 226, 200];
+  if (stage >= 2) for (const o of [-1, -.55, 0, .55, 1])
+    shape([at(-.1, o * .8 - .28), at(-1.5 - .12 * stage + Math.abs(o) * .4, o * 1.45), at(-.1, o * .8 + .28)], mix(col, [255, 90, 60], .45));
+  if (stage >= 1) for (const s of S) {
+    const z = .75 + .24 * stage;
+    shape([at(.15, s * .55), at(-.5 - z * .8, s * (.75 + z * .32)), at(-.35, s * .75)], horn);
+    if (stage >= 5) shape([at(-.55, s * .95), at(-.75, s * 1.75), at(-.95, s)], horn);
+  }
+  if (stage === 0 && Math.sin(g.clock * 5) > .3) {
+    lines([at(1, 0), at(1.65, 0)], [240, 70, 90], 4);
+    for (const s of S) lines([at(1.6, 0), at(1.95, s * .22)], [240, 70, 90], 4);
+  }
+  if (stage >= 4) for (const s of S)
+    lines(Array.from({length: 7}, (_, k) => at(1.2 - k * .32, s * (.5 + k * .3 + .1 * Math.sin(g.clock * 6 + k)))), light, 4);
+  const sn = .95 + .1 * stage;
+  shape([at(-.85, -.6), at(-.2, -1), at(.45, -.78), at(sn, -.45), at(sn + .22, 0), at(sn, .45), at(.45, .78), at(-.2, 1), at(-.85, .6)], col, dark);
+  shape([at(-.5, 0), at(.1, -.26), at(sn - .1, 0), at(.1, .26)], light);
+  const eye = g.t.gaze > 0 ? [120, 255, 190] : stage < 5 ? [255, 236, 120] : stage === 5 ? [255, 96, 60] : [160, 240, 255];
+  for (const s of S) {
+    const e = at(.28, s * .56);
+    if (stage >= 2) glow(e, 26, eye, .6);
+    dot(e, r * .24, eye); lines([at(.12, s * .56), at(.44, s * .56)], [16, 14, 24], 5); dot(at(sn, s * .2), 3, dark);
+  }
+  if (stage === 7) {                                     // crown, forehead gem and turning halo
+    for (const o of [-.5, 0, .5]) shape([at(-.25, o - .2), at(-1.15 + Math.abs(o) * .5, o * 1.5), at(-.25, o + .2)], [255, 240, 170], [200, 130, 30], 3);
+    dot(at(-.12, 0), r * .2, [255, 255, 255]); dot(at(-.12, 0), r * .14, [255, 70, 130]); glow(at(-.12, 0), 40, [255, 90, 160], .8);
+    const c = at(-.2, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * TAU + g.clock * 1.5, k = POWERS[KINDS[i]].color, e = [c[0] + Math.cos(a) * r * 2.1, c[1] + Math.sin(a) * r * 2.1];
+      glow(e, 30, k, .8); dot(e, 7, k);
+    }
+  }
+  if (stage === 6) {
+    ctx.strokeStyle = "rgb(255,236,170)"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.arc(...at(-.2, 0), r * (1.75 + .06 * Math.sin(g.clock * 4)), 0, TAU); ctx.stroke();
+  }
+}
+function drawEffects(g) {
+  const head = mid(g.body[0]);
+  for (const s of g.shots) { const p = mid([s.x, s.y]); glow(p, 40, s.color, .5); dot(p, 15, s.color); dot(p, 7, [255, 236, 236]); }
+  for (const m of g.magic) { const p = mid([m.x, m.y]); glow(p, 64, m.color, .9); dot(p, 10, WHITE); }
+  if (g.shield > 0) {
+    const r = 58 + 2 * Math.sin(g.clock * 5);
+    ctx.strokeStyle = css(POWERS.shield.color);
+    for (let i = 0; i < g.shield; i++) { ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(head[0], head[1], r + i * 10, 0, TAU); ctx.stroke(); }
+    glow(head, 90, POWERS.shield.color, .4);
+  }
+  if (g.t.dash > 0) glow(head, 110, WHITE, .5);
+  if (g.t.pull > 0) for (let k = 0; k < 3; k++) {
+    ctx.strokeStyle = "rgb(70,130,190)"; ctx.lineWidth = 3; ctx.beginPath();
+    ctx.arc(head[0], head[1], 300 * (1 - (g.clock * 1.2 + k / 3) % 1) + 30, 0, TAU); ctx.stroke();
+  }
+  for (const p of g.particles) {
+    const k = p.life / p.full;
+    if (p.flame) glow([p.x, p.y], p.size * 3.5, p.color, .25 * k);
+    ctx.globalAlpha = Math.min(1, k * 1.4); dot([p.x, p.y], p.size * k, p.color); ctx.globalAlpha = 1;
+  }
+  for (const b of g.bolts) {
+    const [x, y] = mid(b.c), pts = b.jag.map((j, k) => [x + j * (1 - k / 9), y * k / 9]);
+    lines(pts, [150, 190, 255], 11); lines(pts, WHITE, 4); glow([x, y], 90, [170, 200, 255], .8);
+  }
+  const size = Math.max(30, 13 / unit);
+  for (const f of g.floats) {
+    ctx.globalAlpha = Math.min(1, f.life * 2.5);
+    ctx.font = `700 ${size}px ui-rounded,"Trebuchet MS",system-ui,sans-serif`;
+    const half = ctx.measureText(f.text).width / 2 + 8;
+    word(f.text, clamp(f.x, half, COLS * C - half), Math.max(size * .7, f.y), size, f.color);
+    ctx.globalAlpha = 1;
+  }
+  if (g.t.flash > 0 && !calm) {
+    ctx.fillStyle = `rgba(255,255,255,${.2 * Math.min(1, g.t.flash / .35)})`; ctx.fillRect(0, 0, COLS * C, ROWS * C);
+  }
+}
+function draw(g) {
+  const k = canvas.width / (COLS * C), sh = calm ? 0 : 14 * Math.min(1, g.t.shake / .3);
+  ctx.setTransform(k, 0, 0, k, rnd(-sh, sh) * k, rnd(-sh, sh) * k);
+  ctx.lineJoin = ctx.lineCap = "round";
+  drawWorld(g); drawWild(g); drawBoss(g); drawSnake(g); drawEffects(g);
+}
+
+/* ---------- page around the board ---------- */
+const touch = matchMedia("(pointer: coarse)").matches;
+function icon(kind) {                                    // a beast picture for buttons and the guide
+  const c = document.createElement("canvas"), keep = ctx;
+  c.width = c.height = 72; c.setAttribute("aria-hidden", "true");
+  ctx = c.getContext("2d"); ctx.lineJoin = ctx.lineCap = "round"; ctx.translate(36, 38); ctx.scale(.78, .78);
+  drawBeast(kind, 0); ctx = keep;
+  return c;
+}
+const powerButtons = {};
+for (const k of KINDS) {
+  const p = POWERS[k], b = document.createElement("button");
+  b.innerHTML = `<span>${p.name}<small></small></span><em></em>`;
+  b.prepend(icon(k));
+  b.title = `${p.beast}: ${p.text}`;
+  b.setAttribute("aria-label", `${p.name}, from the ${p.beast}. ${p.text}`);
+  b.onclick = () => { game.usePower(k); b.blur(); };
+  $("powers").append(b); powerButtons[k] = b;
+}
+$("mana").innerHTML = "<i></i>".repeat(MAX_MANA);
+$("orbs").innerHTML = Object.entries(ELEMENTS).map(([n, e]) => `<i style="background:${css(e.color)}"></i><div>${n}</div><span>${e.bonus}</span>`).join("");
+$("how").textContent = touch ? "Swipe to turn. Tap a power to use it." : "Arrows or WASD to move, 1-7 for powers, P to pause, H for the guide.";
+
+const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+function refresh(g) {
+  setText($("name"), `Lv ${g.level + 1}  ${g.super ? "Super Dragon" : STAGES[g.stage].name}`);
+  setText($("score"), `Beasts ${g.caught}/${KINDS.length}   Score ${g.score}`);
+  const xp = $("xp").firstChild;
+  xp.style.width = 100 * (g.boss ? 1 : g.xp / orbsNeeded(g.level)) + "%";
+  xp.style.background = g.boss ? "#ec4862" : css(g.colors[0]);
+  setText($("power"), "Power " + g.power);
+  const h = "♥".repeat(Math.max(0, g.hearts)) + "<span>" + "♥".repeat(g.maxHearts - Math.max(0, g.hearts)) + "</span>";
+  if ($("hearts").dataset.h !== h) { $("hearts").innerHTML = h; $("hearts").dataset.h = h; }
+  [...$("mana").children].forEach((e, i) => e.classList.toggle("on", i < g.mana));
+  for (const [k, p] of Object.entries(POWERS)) {
+    const b = powerButtons[k], on = g.unlocked(k), ready = on && (p.key ? g.mana >= g.cost(k) && !(g.rest[k] > 0) : g.phoenix);
+    b.className = (on ? "" : "locked ") + (ready ? "ready " : "") + (g.t[k] > 0 || (k === "shield" && g.shield > 0) ? "active" : "");
+    setText(b.querySelector("small"), !on ? "not yet" : g.rest[k] > 0 ? `wait ${Math.ceil(g.rest[k])}s` : p.key ? `${g.cost(k)} mana` : g.phoenix ? "ready" : "used");
+    setText(b.lastChild, "★".repeat(g.rank[k]));
+  }
+  $("title").hidden = g.state !== "title";
+  $("over").hidden = g.state !== "over";
+  $("paused").hidden = !g.paused || g.help;
+  $("guide").hidden = !g.help;
+  setText($("bp"), g.paused ? "Resume" : "Pause"); setText($("bm"), muted ? "Sound off" : "Sound on");
+  if (g.state === "over") {
+    setText($("result"), `You reached ${g.super ? "Super Dragon" : STAGES[g.stage].name}, level ${g.level + 1}, with ${g.caught} of ${KINDS.length} beasts`);
+    setText($("final"), `Score ${g.score}` + (g.newBest ? " (new best!)" : `   Best ${g.best}`));
+  }
+  const live = g.state === "play" && !g.paused && !g.help, low = g.body[0][1] < ROWS / 2;
+  const intro = live && g.t.intro > 0, evo = live && g.t.evolve > 0, ban = $("banner");
+  ban.hidden = !intro && !evo;
+  if (intro || evo) {
+    const [a, b, c] = intro ? ["Boss: " + g.boss.name, "Eat orbs to fire at it. Your powers hurt it too.", BOSSES[g.boss.kind].tip]
+      : [g.news.title, g.news.sub, g.news.note];
+    ban.className = (low ? "low " : "") + (intro ? "boss" : g.news.big ? "big" : "");
+    if (ban.dataset.t !== a) { ban.dataset.t = a; ban.innerHTML = `<strong>${a}</strong>${b}<span>${c}</span>`; }
+  }
+  const bar = $("boss");
+  bar.hidden = !g.boss || !live || intro;
+  if (g.boss) {
+    bar.className = g.body[0][1] < 5 ? "low" : "";
+    const s = bar.firstElementChild.children;
+    setText(s[0], g.boss.name); setText(s[1], `${Math.max(0, g.boss.hp)}/${g.boss.max}`);
+    bar.lastElementChild.firstChild.style.width = 100 * Math.max(0, g.boss.hp) / g.boss.max + "%";
+  }
+}
+function fillGuide(g) {
+  $("gp").replaceChildren(...KINDS.map(k => {
+    const p = POWERS[k], li = document.createElement("li");
+    li.innerHTML = `<div><b>${p.beast}</b> gives ${p.name}${p.key && !touch ? ` (key ${p.key})` : ""}${g.rank[k] ? ` <em>${"★".repeat(g.rank[k])}</em>` : ""}<br>`
+      + `${p.text}. <span class="dim">Boss: ${p.boss[0].toLowerCase() + p.boss.slice(1)}.${g.rank[k] ? "" : ` Appears from level ${p.level + 1}.`}</span></div>`;
+    li.prepend(icon(k));
+    return li;
+  }));
+  $("gb").innerHTML = BOSSES.map((b, i) => `<li${g.boss && g.boss.kind === i ? ' class="now"' : ""}><b>${b.name}</b><span>${b.tip}</span></li>`).join("");
+}
+function fit(newGrid) {
+  const st = getComputedStyle($("app")), side = st.flexDirection === "row", hud = $("hud");
+  const w = innerWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - (side ? hud.offsetWidth + 8 : 0);
+  const h = $("app").clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - (side ? 0 : hud.offsetHeight + 8);
+  if (newGrid) {                                         // tall screens get a tall board
+    if (w < h * 1.1) { COLS = 18; ROWS = clamp(Math.floor(h / (w / 18)), 16, 28); } else { COLS = 30; ROWS = 20; }
+  }
+  const cell = Math.min(w / COLS, h / ROWS, 44), dpr = Math.min(2, devicePixelRatio || 1);
+  $("stage").style.width = COLS * cell + "px"; $("stage").style.height = ROWS * cell + "px";
+  if (!side) hud.style.maxWidth = Math.max(340, Math.min(840, COLS * cell)) + "px"; else hud.style.maxWidth = "";
+  canvas.width = Math.round(COLS * cell * dpr); canvas.height = Math.round(ROWS * cell * dpr);
+  unit = cell / C;
+}
+
+/* ---------- input ---------- */
+const actions = {
+  start() { if (game.state === "play") return; fit(true); game.reset(); game.state = "play"; },
+  pause() { if (game.state === "play" && !game.help) game.paused = !game.paused; },
+  guide() { game.help = !game.help; if (game.help) fillGuide(game); },
+  mute() { muted = !muted; store.set("muted", muted ? "1" : "0"); },
+  restart() { if (game.state !== "play") return; game.saveBest(); fit(true); game.reset(); game.state = "play"; },
+};
+document.addEventListener("click", e => {
+  wakeAudio();
+  const b = e.target.closest("[data-do]");
+  if (b) { actions[b.dataset.do](); b.blur(); }
+});
+const KEYS = {arrowup: UP, w: UP, arrowdown: DOWN, s: DOWN, arrowleft: LEFT, a: LEFT, arrowright: RIGHT, d: RIGHT};
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), go = k === "enter" || k === " ";
+  if (go && e.target.closest && e.target.closest("button")) return;      // the focused button handles it
+  wakeAudio();
+  if (KEYS[k] || go) e.preventDefault();
+  if (e.repeat) return;
+  if (k === "h" || (game.help && (go || k === "escape"))) actions.guide();
+  else if (game.help) return;
+  else if (go && game.state !== "play") actions.start();
+  else if (k === "p" || k === "escape" || (go && game.paused)) actions.pause();
+  else if (k === "m") actions.mute();
+  else if (k === "r") actions.restart();
+  else if (KEYS[k] && !game.paused) game.turn(KEYS[k]);
+  else { const p = Object.keys(POWERS).find(n => String(POWERS[n].key) === k && POWERS[n].key); if (p) game.usePower(p); }
+});
+let from = null;                                         // swipe anywhere, keep sliding to turn again
+addEventListener("pointerdown", e => { from = [e.clientX, e.clientY]; });
+addEventListener("pointermove", e => {
+  if (!from || game.state !== "play" || game.paused || game.help) return;
+  const dx = e.clientX - from[0], dy = e.clientY - from[1];
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  game.turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP));
+  from = [e.clientX, e.clientY];
+});
+for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { from = null; });
+const away = () => { if (game.state === "play") { game.paused = true; } };
+addEventListener("blur", away);
+document.addEventListener("visibilitychange", () => { if (document.hidden) away(); });
+addEventListener("resize", () => fit(game.state === "title"));
+
+/* ---------- start ---------- */
+let game;
+fit(true);
+game = new Game();
+refresh(game);
+fit(true); game.reset();
+let last = performance.now(), wasHelp = false;
+function frame(now) {
+  const dt = Math.min(.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  game.update(dt);
+  if (game.help && !wasHelp) fillGuide(game);
+  wasHelp = game.help;
+  draw(game); refresh(game);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if ("serviceWorker" in navigator && location.protocol === "https:" && !/claude/.test(location.hostname))
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
